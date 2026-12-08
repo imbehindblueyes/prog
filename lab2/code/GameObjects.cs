@@ -1,11 +1,10 @@
-using System;
-
 namespace Lab2
 {
     public interface Attacker
     {
         void attack(Unit unit);
     }
+
     public interface Moveable
     {
         void move(int x, int y);
@@ -13,8 +12,8 @@ namespace Lab2
 
     public abstract class GameObject
     {
-        private readonly int id;
-        private readonly string name;
+        private int id;
+        private string name;
 
         protected int x;
         protected int y;
@@ -31,14 +30,17 @@ namespace Lab2
         {
             return id;
         }
+
         public string getName()
         {
             return name;
         }
+
         public int getX()
         {
             return x;
         }
+
         public int getY()
         {
             return y;
@@ -52,12 +54,6 @@ namespace Lab2
         protected Unit(int id, string name, int x, int y, float hp)
             : base(id, name, x, y)
         {
-            if (!float.IsFinite(hp) || hp <= 0)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(hp), "Начальное здоровье должно быть положительным.");
-            }
-
             this.hp = hp;
         }
 
@@ -65,6 +61,7 @@ namespace Lab2
         {
             return hp > 0;
         }
+
         public float getHp()
         {
             return hp;
@@ -72,19 +69,23 @@ namespace Lab2
 
         public void receiveDamage(float damage)
         {
-            if (!float.IsFinite(damage) || damage < 0)
+            if (damage < 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(damage), "Урон должен быть неотрицательным.");
+                return;
             }
 
-            hp = Math.Max(0f, hp - damage);
+            hp = hp - damage;
+
+            if (hp < 0)
+            {
+                hp = 0;
+            }
         }
     }
 
     public abstract class Building : GameObject
     {
-        private readonly bool built;
+        private bool built;
 
         protected Building(int id, string name, int x, int y, bool built)
             : base(id, name, x, y)
@@ -100,8 +101,6 @@ namespace Lab2
 
     public class Archer : Unit, Attacker, Moveable
     {
-        private const float damage = 20f;
-
         public Archer(int id, string name, int x, int y, float hp)
             : base(id, name, x, y, hp)
         {
@@ -109,32 +108,24 @@ namespace Lab2
 
         public void attack(Unit unit)
         {
-            ArgumentNullException.ThrowIfNull(unit);
-
-            if (!isAlive() || !unit.isAlive() || ReferenceEquals(this, unit))
+            if (isAlive())
             {
-                return;
+                unit.receiveDamage(20f);
             }
-
-            unit.receiveDamage(damage);
         }
 
         public void move(int x, int y)
         {
-            if (!isAlive())
+            if (isAlive())
             {
-                return;
+                this.x = x;
+                this.y = y;
             }
-
-            this.x = x;
-            this.y = y;
         }
     }
 
     public class Fort : Building, Attacker
     {
-        private const float damage = 40f;
-
         public Fort(int id, string name, int x, int y, bool built)
             : base(id, name, x, y, built)
         {
@@ -142,14 +133,10 @@ namespace Lab2
 
         public void attack(Unit unit)
         {
-            ArgumentNullException.ThrowIfNull(unit);
-
-            if (!isBuilt() || !unit.isAlive())
+            if (isBuilt())
             {
-                return;
+                unit.receiveDamage(40f);
             }
-
-            unit.receiveDamage(damage);
         }
     }
 
@@ -162,11 +149,6 @@ namespace Lab2
 
         public void move(int x, int y)
         {
-            if (!isBuilt())
-            {
-                return;
-            }
-
             this.x = x;
             this.y = y;
         }
